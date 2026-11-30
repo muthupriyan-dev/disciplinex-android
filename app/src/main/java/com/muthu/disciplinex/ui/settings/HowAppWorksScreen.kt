@@ -18,6 +18,7 @@ import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.CloudOff
 import androidx.compose.material.icons.filled.DirectionsWalk
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.FitnessCenter
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Lock
@@ -269,6 +270,15 @@ private fun sections(): List<GuideSection> = listOf(
                     "அடுத்த சவாலை நேரத்துக்குள் முடித்தால் தொடர்ச்சியான சாதனை மீண்டும் கூடத் தொடங்கும். அதிகபட்ச தொடர்ச்சியான சாதனை வரலாற்றில் அப்படியே இருக்கும்."
                 ),
                 Success
+            ),
+            Situation(
+                Icons.Filled.EmojiEvents,
+                tr("Earn achievements", "சாதனைகளை பெறுங்கள்"),
+                tr(
+                    "Badges unlock only from real finished challenges: streaks (3, 7, 14, 30, 50 and 100 days), finished challenges (50, 100 and 250) and total reps (500 and 1000). Open Achievements from Stats to see your progress.",
+                    "உண்மையாக முடித்த சவால்களால் மட்டுமே பதக்கங்கள் திறக்கும்: தொடர்ச்சியான சாதனை (3, 7, 14, 30, 50, 100 நாட்கள்), முடித்த சவால்கள் (50, 100, 250), மொத்த முறைகள் (500, 1000). உங்கள் முன்னேற்றத்தை புள்ளிவிவரத்தில் உள்ள சாதனைகளில் பாருங்கள்."
+                ),
+                Success
             )
         )
     ),
@@ -296,16 +306,16 @@ private fun sections(): List<GuideSection> = listOf(
                 Icons.Filled.Apps,
                 tr("Allowed apps", "அனுமதிக்கப்பட்ட ஆப்கள்"),
                 tr(
-                    "Phone, Camera, keyboards and system screens always work. You can also allow other apps, like WhatsApp, to stay open while your phone is locked. This list can't be changed while the phone is locked.",
-                    "போன், கேமரா, கீபோர்டு, சிஸ்டம் திரைகள் எப்போதும் வேலை செய்யும். WhatsApp போன்ற மற்ற ஆப்களையும் பூட்டியிருக்கும்போது திறந்து வைக்க அனுமதிக்கலாம். போன் பூட்டியிருக்கும்போது இந்த பட்டியலை மாற்ற முடியாது."
+                    "Phone, Camera, keyboards and system screens always work. You can also allow other apps, like WhatsApp, to stay open while your phone is locked. This list can't be changed while the phone is locked, or in the 2 hours before any alarm rings.",
+                    "போன், கேமரா, கீபோர்டு, சிஸ்டம் திரைகள் எப்போதும் வேலை செய்யும். WhatsApp போன்ற மற்ற ஆப்களையும் பூட்டியிருக்கும்போது திறந்து வைக்க அனுமதிக்கலாம். போன் பூட்டியிருக்கும்போதும், எந்த அலாரமும் அடிப்பதற்கு 2 மணி நேரம் முன்பிருந்தும் இந்த பட்டியலை மாற்ற முடியாது."
                 )
             ),
             Situation(
                 Icons.Filled.Security,
                 tr("Uninstall protection", "நிறுவல் நீக்கப் பாதுகாப்பு"),
                 tr(
-                    "While a challenge is waiting or missed, DisciplineX can't be uninstalled and the uninstall password stays hidden. When your phone is not locked, you can see the password in DisciplineX Settings and use it to uninstall. It changes every 30 seconds.",
-                    "சவால் முடிக்கப்படாமல் இருக்கும்போதோ தவறியிருக்கும்போதோ DisciplineX-ஐ நிறுவல் நீக்க முடியாது, கடவுச்சொல்லும் மறைக்கப்படும். போன் பூட்டியில்லாதபோது DisciplineX அமைப்புகளில் கடவுச்சொல்லை பார்த்து நிறுவல் நீக்கலாம். அது 30 வினாடிக்கு ஒருமுறை மாறும்."
+                    "While a challenge is waiting or missed, or in the 2 hours before any alarm rings, DisciplineX can't be uninstalled and the uninstall password stays hidden. When your phone is not locked, you can see the password in DisciplineX Settings and use it to uninstall. It changes every 30 seconds.",
+                    "சவால் முடிக்கப்படாமல் இருக்கும்போதோ தவறியிருக்கும்போதோ, அல்லது எந்த அலாரமும் அடிப்பதற்கு 2 மணி நேரம் முன்பிருந்தோ DisciplineX-ஐ நிறுவல் நீக்க முடியாது, கடவுச்சொல்லும் மறைக்கப்படும். போன் பூட்டியில்லாதபோது DisciplineX அமைப்புகளில் கடவுச்சொல்லை பார்த்து நிறுவல் நீக்கலாம். அது 30 வினாடிக்கு ஒருமுறை மாறும்."
                 )
             )
         )

@@ -32,7 +32,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.EmojiEvents
-import androidx.compose.material.icons.filled.Lightbulb
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -76,6 +75,9 @@ import com.muthu.disciplinex.domain.Achievement
 import com.muthu.disciplinex.domain.Achievements
 import com.muthu.disciplinex.domain.StatsCalculator
 import com.muthu.disciplinex.ui.theme.Background
+import com.muthu.disciplinex.ui.theme.OrangeDeep
+import com.muthu.disciplinex.ui.theme.OrangeEnd
+import com.muthu.disciplinex.ui.theme.OrangeStart
 import com.muthu.disciplinex.ui.theme.ChipBackground
 import com.muthu.disciplinex.ui.theme.Success
 import com.muthu.disciplinex.ui.theme.SuccessText
@@ -135,18 +137,6 @@ fun AchievementsScreen(onBack: () -> Unit) {
                         Icon(Icons.Default.ArrowBack, contentDescription = tr("Back", "பின்செல்"))
                     }
                 },
-                actions = {
-                    Box(
-                        modifier = Modifier
-                            .padding(end = 12.dp)
-                            .size(44.dp)
-                            .clip(CircleShape)
-                            .background(tipBackground()),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(Icons.Default.EmojiEvents, contentDescription = null, tint = TextPrimary)
-                    }
-                },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = Background)
             )
         }
@@ -183,7 +173,6 @@ fun AchievementsScreen(onBack: () -> Unit) {
                     }
                 }
 
-                TipCard()
                 Spacer(Modifier.height(16.dp))
             }
         }
@@ -225,21 +214,32 @@ private data class BadgeLook(
     val tintLight: Color
 )
 
+private val GreenAccent = Color(0xFF1B9E4B)
+private val GreenTint = Color(0xFFD3F7DC)
+private val OrangeAccent = Color(0xFFF57C00)
+private val OrangeTint = Color(0xFFFFE5C8)
+private val BlackAccent: Color get() = if (AppSettings.isDark) Color(0xFFBDBDC6) else Color(0xFF1E1E24)
+private val BlackTint = Color(0xFFE4E4E8)
+
+// Only the app colours: orange, green and black (on white / dark cards).
 private fun lookFor(id: String): BadgeLook = when (id) {
-    "first" -> BadgeLook(R.drawable.badge_first, Color(0xFF1B9E4B), Color(0xFFD3F7DC))
-    "streak3" -> BadgeLook(R.drawable.badge_streak3, Color(0xFFF57C00), Color(0xFFFFE5C8))
-    "streak7" -> BadgeLook(R.drawable.badge_streak7, Color(0xFF1E6BFF), Color(0xFFD6E6FF))
-    "streak30" -> BadgeLook(R.drawable.badge_streak30, Color(0xFF8E3FF0), Color(0xFFE6D8FF))
-    "done100" -> BadgeLook(R.drawable.badge_done100, Color(0xFF12A594), Color(0xFFCFF5EE))
-    else -> BadgeLook(R.drawable.badge_reps500, Color(0xFFF59E0B), Color(0xFFFFEBC2))
+    "first" -> BadgeLook(R.drawable.badge_first, GreenAccent, GreenTint)
+    "streak3" -> BadgeLook(R.drawable.badge_streak3, OrangeAccent, OrangeTint)
+    "streak7" -> BadgeLook(R.drawable.badge_streak7, GreenAccent, GreenTint)
+    "streak14" -> BadgeLook(R.drawable.badge_streak14, BlackAccent, BlackTint)
+    "streak30" -> BadgeLook(R.drawable.badge_streak30, OrangeAccent, OrangeTint)
+    "streak50" -> BadgeLook(R.drawable.badge_streak50, GreenAccent, GreenTint)
+    "streak100" -> BadgeLook(R.drawable.badge_streak100, BlackAccent, BlackTint)
+    "done50" -> BadgeLook(R.drawable.badge_done50, GreenAccent, GreenTint)
+    "done100" -> BadgeLook(R.drawable.badge_done100, BlackAccent, BlackTint)
+    "done250" -> BadgeLook(R.drawable.badge_done250, OrangeAccent, OrangeTint)
+    "reps1000" -> BadgeLook(R.drawable.badge_reps1000, GreenAccent, GreenTint)
+    else -> BadgeLook(R.drawable.badge_reps500, OrangeAccent, OrangeTint)
 }
 
 /** Vibrant for unlocked badges, muted for locked ones. */
 private fun badgeFilter(unlocked: Boolean): ColorFilter? =
     if (unlocked) null else ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0.25f) })
-
-private fun tipBackground(): Color =
-    if (AppSettings.isDark) Color(0xFF2A2A48) else Color(0xFFE8E8FF)
 
 /** "1 day" / "3 days", "1 challenge" / "100 challenges", "1 rep" / "500 reps". */
 private fun unitText(a: Achievement, n: Int): String =
@@ -279,7 +279,7 @@ private fun ProgressBanner(achievements: List<Achievement>) {
             .clip(RoundedCornerShape(24.dp))
             .background(
                 Brush.horizontalGradient(
-                    listOf(Color(0xFF7B3FE4), Color(0xFF3B1F8F), Color(0xFF241466))
+                    listOf(OrangeStart, OrangeEnd, OrangeDeep)
                 )
             )
             .padding(horizontal = 16.dp, vertical = 18.dp),
@@ -288,7 +288,7 @@ private fun ProgressBanner(achievements: List<Achievement>) {
         Icon(
             Icons.Default.EmojiEvents,
             contentDescription = null,
-            tint = Color(0xFFFFC83D),
+            tint = Color.White,
             modifier = Modifier.size(72.dp)
         )
         Spacer(Modifier.width(14.dp))
@@ -324,7 +324,7 @@ private fun ProgressBanner(achievements: List<Achievement>) {
                     modifier = Modifier
                         .fillMaxWidth(bar)
                         .fillMaxHeight()
-                        .background(Color(0xFFFFC83D))
+                        .background(Color.White)
                 )
             }
             Spacer(Modifier.height(8.dp))
@@ -336,42 +336,6 @@ private fun ProgressBanner(achievements: List<Achievement>) {
                 color = Color.White,
                 fontSize = 13.sp,
                 fontWeight = FontWeight.SemiBold
-            )
-        }
-    }
-}
-
-@Composable
-private fun TipCard() {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(20.dp))
-            .background(tipBackground())
-            .padding(16.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Icon(
-            Icons.Default.Lightbulb,
-            contentDescription = null,
-            tint = Color(0xFFFFB020),
-            modifier = Modifier.size(34.dp)
-        )
-        Spacer(Modifier.width(12.dp))
-        Column {
-            Text(
-                tr("Tip:", "குறிப்பு:"),
-                color = if (AppSettings.isDark) Color(0xFFB7B2FF) else Color(0xFF4B3FD6),
-                fontWeight = FontWeight.Bold,
-                fontSize = 16.sp
-            )
-            Text(
-                tr(
-                    "Complete your daily challenges to earn more badges!",
-                    "மேலும் பதக்கங்களை பெற தினசரி சவால்களை முடியுங்கள்!"
-                ),
-                color = TextPrimary,
-                fontSize = 14.sp
             )
         }
     }

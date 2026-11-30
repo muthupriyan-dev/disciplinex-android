@@ -66,6 +66,10 @@ object AlarmScheduler {
         return next - now <= COMMIT_WINDOW_MS
     }
 
+    /** True if any alarm is committed, i.e. rings within [COMMIT_WINDOW_MS]. */
+    fun anyCommitted(context: Context): Boolean =
+        AlarmStore.getAll(context).any { isCommitted(it) }
+
     /** The soonest time any enabled alarm will ring (null if none). */
     fun nextAlarmMillis(context: Context): Long? =
         AlarmStore.getAll(context)

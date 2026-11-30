@@ -11,6 +11,13 @@ import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.animation.core.Animatable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.IntOffset
+import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
 import androidx.compose.foundation.background
 import com.muthu.disciplinex.ui.theme.OrangeStart
 import java.text.SimpleDateFormat
@@ -135,11 +142,13 @@ class AlarmRingActivity : ComponentActivity() {
     }
 }
 
-// The ring screen always uses this light look (it must read well at 5 AM, whatever the app theme is).
-private val RingInk = Color(0xFF1E1E24)
-private val RingMuted = Color(0xFF6B6B75)
-private val RingBg = Color(0xFFFAFAFC)
-private val RingBorder = Color(0xFFEDEDF2)
+// The ring screen always uses this black look, like a phone's own alarm screen,
+// whatever the app theme is. The only accent colour is the app's orange.
+private val RingInk = Color.White
+private val RingMuted = Color(0xFF9A9AA4)
+private val RingBg = Color.Black
+private val RingBorder = Color(0xFF2C2C34)
+private val RingCard = Color(0xFF1C1C1E)
 
 @Composable
 private fun AlarmRingScreen(onStart: () -> Unit, onClose: () -> Unit) {
@@ -180,16 +189,8 @@ private fun AlarmRingScreen(onStart: () -> Unit, onClose: () -> Unit) {
         modifier = Modifier
             .fillMaxSize()
             .background(RingBg)
-            .drawBehind {
-                // A soft red glow at the top of the screen.
-                drawRect(
-                    Brush.radialGradient(
-                        colors = listOf(OrangeEnd.copy(alpha = 0.13f), Color.Transparent),
-                        center = Offset(size.width / 2f, 0f),
-                        radius = size.width * 1.15f
-                    )
-                )
-            }
+            .statusBarsPadding()
+            .navigationBarsPadding()
     ) {
         Column(
             modifier = Modifier
@@ -211,17 +212,37 @@ private fun AlarmRingScreen(onStart: () -> Unit, onClose: () -> Unit) {
             ) {
                 when (phase) {
                     ChallengeSession.Phase.WAITING -> {
-                        LiveEyebrow(
-                            text = if (label.isBlank()) tr("Time to move!", "உடலை அசைக்க வேண்டிய நேரம்!") else label,
-                            live = true
-                        )
+                        // Like a phone's alarm screen: small label, one huge clock.
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(
+                                Icons.Filled.Alarm,
+                                contentDescription = null,
+                                tint = RingMuted,
+                                modifier = Modifier.size(34.dp)
+                            )
+                            Spacer(modifier = Modifier.width(10.dp))
+                            Text(
+                                text = if (label.isBlank()) tr("Time to move!", "உடலை அசைக்க வேண்டிய நேரம்!") else label,
+                                color = RingMuted,
+                                fontSize = 34.sp,
+                                fontWeight = FontWeight.Medium,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.weight(1f, fill = false)
+                            )
+                        }
                         Spacer(modifier = Modifier.height(8.dp))
                         ClockHero(clock, suffix)
-                        Spacer(modifier = Modifier.height(16.dp))
+                        Spacer(modifier = Modifier.height(20.dp))
                         InfoPill("$exercise \u00b7 $summary")
-                        Spacer(modifier = Modifier.height(32.dp))
-                        CountdownRing(msLeft = msLeft, windowMs = windowMs, pulse = true)
-                        Spacer(modifier = Modifier.height(24.dp))
+                        Spacer(modifier = Modifier.height(14.dp))
+                        Text(
+                            text = tr("${timeLeftText(msLeft)} left to finish", "முடிக்க ${timeLeftText(msLeft)} மீதம்"),
+                            color = if (msLeft / 1000 < 60) OrangeEnd else RingMuted,
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            textAlign = TextAlign.Center
+                        )
+                        Spacer(modifier = Modifier.height(20.dp))
                         LockCaption(
                             tr(
                                 "Miss it and your streak resets. Your apps stay locked for 24 hours.",
@@ -281,14 +302,16 @@ private fun AlarmRingScreen(onStart: () -> Unit, onClose: () -> Unit) {
             Spacer(modifier = Modifier.height(16.dp))
             when (phase) {
                 ChallengeSession.Phase.WAITING -> {
-                    PrimaryRingButton(tr("Start challenge", "சவாலை தொடங்கு"), SuccessButton, onStart, Icons.Filled.PlayArrow)
-                    Spacer(modifier = Modifier.height(12.dp))
-                    TonalRingButton(tr("Dismiss", "நிறுத்து"), onClose)
-                    Spacer(modifier = Modifier.height(12.dp))
+                    // "Start" opens the challenge; sliding to stop does what Dismiss did:
+                    // it only stops the sound. The time limit keeps running.
+                    PrimaryRingButton(tr("Start", "தொடங்கு"), OrangeEnd, onStart)
+                    Spacer(modifier = Modifier.height(14.dp))
+                    SlideToStop(onStop = onClose)
+                    Spacer(modifier = Modifier.height(10.dp))
                     Text(
                         text = tr(
-                            "Dismiss only stops the sound. The time limit keeps running and your apps stay locked.",
-                            "நிறுத்து என்பது ஒலியை மட்டுமே நிறுத்தும். நேர வரம்பு தொடர்ந்து ஓடும், ஆப்கள் பூட்டியே இருக்கும்."
+                            "Sliding to stop only stops the sound. The time limit keeps running and your apps stay locked.",
+                            "ஸ்லைடு செய்தால் ஒலி மட்டுமே நிற்கும். நேர வரம்பு தொடர்ந்து ஓடும், ஆப்கள் பூட்டியே இருக்கும்."
                         ),
                         color = RingMuted,
                         fontSize = 12.sp,
@@ -298,7 +321,7 @@ private fun AlarmRingScreen(onStart: () -> Unit, onClose: () -> Unit) {
                     )
                 }
                 ChallengeSession.Phase.IN_PROGRESS ->
-                    PrimaryRingButton(tr("Continue challenge", "சவாலை தொடர்"), SuccessButton, onStart, Icons.Filled.PlayArrow)
+                    PrimaryRingButton(tr("Continue challenge", "சவாலை தொடர்"), OrangeEnd, onStart, Icons.Filled.PlayArrow)
                 ChallengeSession.Phase.MISSED ->
                     PrimaryRingButton(tr("OK", "சரி"), OrangeEnd, onClose)
                 ChallengeSession.Phase.IDLE ->
@@ -344,18 +367,18 @@ private fun ClockHero(clock: String, suffix: String) {
         Text(
             text = clock,
             color = RingInk,
-            fontSize = 68.sp,
+            fontSize = 104.sp,
             fontWeight = FontWeight.SemiBold,
-            letterSpacing = (-1.5).sp
+            letterSpacing = (-3).sp
         )
         if (suffix.isNotEmpty()) {
             Spacer(modifier = Modifier.width(8.dp))
             Text(
                 text = suffix,
                 color = RingMuted,
-                fontSize = 20.sp,
+                fontSize = 24.sp,
                 fontWeight = FontWeight.Medium,
-                modifier = Modifier.padding(bottom = 14.dp)
+                modifier = Modifier.padding(bottom = 22.dp)
             )
         }
     }
@@ -368,7 +391,7 @@ private fun InfoPill(text: String) {
     Row(
         modifier = Modifier
             .shadow(3.dp, shape, ambientColor = Color(0x22000000), spotColor = Color(0x22000000))
-            .background(Color.White, shape)
+            .background(RingCard, shape)
             .border(1.dp, RingBorder, shape)
             .padding(horizontal = 16.dp, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -521,33 +544,99 @@ private fun StatusBadge(icon: ImageVector) {
 private fun PrimaryRingButton(text: String, color: Color, onClick: () -> Unit, icon: ImageVector? = null) {
     Button(
         onClick = onClick,
-        shape = RoundedCornerShape(30.dp),
+        shape = RoundedCornerShape(36.dp),
         colors = ButtonDefaults.buttonColors(containerColor = color, contentColor = Color.White),
-        elevation = ButtonDefaults.buttonElevation(defaultElevation = 6.dp, pressedElevation = 2.dp),
+        elevation = null,
         modifier = Modifier
             .fillMaxWidth()
-            .height(60.dp)
+            .height(72.dp)
     ) {
         if (icon != null) {
             Icon(icon, contentDescription = null, modifier = Modifier.size(22.dp))
             Spacer(modifier = Modifier.width(8.dp))
         }
-        Text(text, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+        Text(text, fontSize = 22.sp, fontWeight = FontWeight.Bold)
     }
 }
 
-/** The second action: soft red background with red text, so it does not compete with the main one. */
+/** "14:32" or "1:02:10". */
+private fun timeLeftText(msLeft: Long): String {
+    val sec = (msLeft / 1000).toInt().coerceAtLeast(0)
+    return if (sec >= 3600) {
+        String.format(Locale.US, "%d:%02d:%02d", sec / 3600, (sec % 3600) / 60, sec % 60)
+    } else {
+        String.format(Locale.US, "%02d:%02d", sec / 60, sec % 60)
+    }
+}
+
+/**
+ * "slide to stop": drag the round knob to the right end. Let go before the end and it
+ * springs back; reach the end and [onStop] runs (it stops the alarm sound, like the old Dismiss).
+ */
 @Composable
-private fun TonalRingButton(text: String, onClick: () -> Unit) {
-    Button(
-        onClick = onClick,
-        shape = RoundedCornerShape(26.dp),
-        colors = ButtonDefaults.buttonColors(containerColor = OrangeEnd.copy(alpha = 0.10f), contentColor = OrangeEnd),
-        elevation = null,
+private fun SlideToStop(onStop: () -> Unit) {
+    val scope = rememberCoroutineScope()
+    val offset = remember { Animatable(0f) }
+    var done by remember { mutableStateOf(false) }
+    val knob = 64.dp
+    val pad = 6.dp
+
+    BoxWithConstraints(
         modifier = Modifier
             .fillMaxWidth()
-            .height(52.dp)
+            .height(knob + pad * 2)
+            .clip(RoundedCornerShape(50))
+            .background(RingCard)
     ) {
-        Text(text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+        val density = LocalDensity.current
+        val maxPx = with(density) { (maxWidth - knob - pad * 2).toPx() }.coerceAtLeast(1f)
+        val progress = (offset.value / maxPx).coerceIn(0f, 1f)
+
+        Text(
+            text = tr("slide to stop", "நிறுத்த ஸ்லைடு செய்க"),
+            color = RingMuted.copy(alpha = 1f - progress),
+            fontSize = 22.sp,
+            fontWeight = FontWeight.Medium,
+            modifier = Modifier.align(Alignment.Center).padding(start = knob / 2)
+        )
+
+        Box(
+            modifier = Modifier
+                .offset { IntOffset((offset.value + pad.toPx()).roundToInt(), 0) }
+                .align(Alignment.CenterStart)
+                .size(knob)
+                .clip(CircleShape)
+                .background(Brush.verticalGradient(listOf(Color(0xFF3A3A3F), Color(0xFF232326))))
+                .border(1.dp, OrangeEnd.copy(alpha = 0.55f), CircleShape)
+                .pointerInput(maxPx) {
+                    detectHorizontalDragGestures(
+                        onDragEnd = {
+                            if (done) return@detectHorizontalDragGestures
+                            if (offset.value >= maxPx * 0.8f) {
+                                done = true
+                                scope.launch {
+                                    offset.animateTo(maxPx, tween(120))
+                                    onStop()
+                                }
+                            } else {
+                                scope.launch { offset.animateTo(0f, tween(220)) }
+                            }
+                        },
+                        onDragCancel = { scope.launch { offset.animateTo(0f, tween(220)) } },
+                        onHorizontalDrag = { change, dragAmount ->
+                            change.consume()
+                            if (!done) scope.launch { offset.snapTo((offset.value + dragAmount).coerceIn(0f, maxPx)) }
+                        }
+                    )
+                },
+            contentAlignment = Alignment.Center
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(26.dp)
+                    .clip(RoundedCornerShape(5.dp))
+                    .background(Color.White)
+            )
+        }
     }
 }

@@ -35,6 +35,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.muthu.disciplinex.alarm.AlarmScheduler
 import com.muthu.disciplinex.data.ChallengeSession
 import com.muthu.disciplinex.data.UserPrefs
 import com.muthu.disciplinex.ui.theme.OrangeEnd
@@ -101,7 +102,10 @@ private fun AppIcon(packageName: String, size: Dp) {
 @Composable
 fun AllowedAppsScreen(onBack: () -> Unit) {
     val context = LocalContext.current
-    val locked = remember { ChallengeSession.isLockActive(context) }
+    // Read-only while a lock is active AND for the 2 hours before any alarm rings.
+    val lockActive = remember { ChallengeSession.isLockActive(context) }
+    val alarmSoon = remember { AlarmScheduler.anyCommitted(context) }
+    val locked = lockActive || alarmSoon
     // The app list is read on a background thread, so this screen opens instantly
     // (reading every app's name on the main thread is what made the button feel slow).
     val apps by produceState<List<AppEntry>?>(null) {
@@ -144,7 +148,8 @@ fun AllowedAppsScreen(onBack: () -> Unit) {
             if (locked) {
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
-                    tr("Locked until you finish today's challenge.", "இன்றைய சவாலை முடிக்கும் வரை பூட்டப்பட்டுள்ளது."),
+                    if (lockActive) tr("Locked until you finish today's challenge.", "இன்றைய சவாலை முடிக்கும் வரை பூட்டப்பட்டுள்ளது.")
+                    else tr("Locked because an alarm rings within 2 hours.", "2 மணி நேரத்துக்குள் அலாரம் அடிக்கப்போவதால் பூட்டப்பட்டுள்ளது."),
                     color = OrangeEnd,
                     style = MaterialTheme.typography.labelMedium
                 )

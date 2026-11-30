@@ -57,7 +57,13 @@ object UninstallGuard {
     @Volatile
     var promptShowing = false
 
-    fun isProtected(context: Context): Boolean = ChallengeSession.isUninstallProtected(context)
+    /**
+     * True while the password must stay hidden and unusable: a pending/missed challenge
+     * (lock active) or an alarm that rings within the next 2 hours.
+     */
+    fun isProtected(context: Context): Boolean =
+        ChallengeSession.isUninstallProtected(context) ||
+            com.muthu.disciplinex.alarm.AlarmScheduler.anyCommitted(context)
 
     /** The code that is valid right now (6 digits). */
     fun currentCode(context: Context, now: Long = System.currentTimeMillis()): String =

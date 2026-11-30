@@ -192,11 +192,11 @@ private fun UninstallPasswordScreen(
                     Spacer(modifier = Modifier.height(12.dp))
                     Text(
                         if (forUninstall) tr(
-                            "Finish your challenge first. While a challenge is pending or missed, DisciplineX can't be uninstalled.",
-                            "முதலில் சவாலை முடியுங்கள். சவால் முடிக்கப்படாமல் இருக்கும்போதோ தவறியிருக்கும்போதோ DisciplineX-ஐ நிறுவல் நீக்க முடியாது."
+                            "Finish your challenge first. While a challenge is pending or missed, or an alarm rings within 2 hours, DisciplineX can't be uninstalled.",
+                            "முதலில் சவாலை முடியுங்கள். சவால் முடிக்கப்படாமல் இருக்கும்போதோ தவறியிருக்கும்போதோ, அல்லது 2 மணி நேரத்துக்குள் அலாரம் அடிக்கப்போகும்போதோ DisciplineX-ஐ நிறுவல் நீக்க முடியாது."
                         ) else tr(
-                            "Finish your challenge first. While a challenge is pending or missed, DisciplineX's protection can't be switched off.",
-                            "முதலில் சவாலை முடியுங்கள். சவால் முடிக்கப்படாமல் இருக்கும்போதோ தவறியிருக்கும்போதோ DisciplineX பாதுகாப்பை அணைக்க முடியாது."
+                            "Finish your challenge first. While a challenge is pending or missed, or an alarm rings within 2 hours, DisciplineX's protection can't be switched off.",
+                            "முதலில் சவாலை முடியுங்கள். சவால் முடிக்கப்படாமல் இருக்கும்போதோ தவறியிருக்கும்போதோ, அல்லது 2 மணி நேரத்துக்குள் அலாரம் அடிக்கப்போகும்போதோ DisciplineX பாதுகாப்பை அணைக்க முடியாது."
                         ),
                         color = TextMuted,
                         style = MaterialTheme.typography.bodyMedium,

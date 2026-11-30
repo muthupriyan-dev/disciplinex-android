@@ -81,6 +81,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import com.muthu.disciplinex.alarm.AlarmTest
 import com.muthu.disciplinex.data.AppSettings
+import com.muthu.disciplinex.alarm.AlarmScheduler
 import com.muthu.disciplinex.data.ChallengeSession
 import com.muthu.disciplinex.data.UninstallGuard
 import com.muthu.disciplinex.data.PermissionChecks
@@ -116,11 +117,14 @@ fun SettingsScreen(
     val context = LocalContext.current
     // Re-checked every second: a challenge can start while this screen is open.
     var locked by remember { mutableStateOf(ChallengeSession.isLockActive(context)) }
+    // Allowed apps and the password are also closed for 2 hours before any alarm rings.
+    var alarmSoon by remember { mutableStateOf(AlarmScheduler.anyCommitted(context)) }
     // Also true during the 30 minutes of an emergency unlock: the password stays hidden then.
     var uninstallProtected by remember { mutableStateOf(UninstallGuard.isProtected(context)) }
     LaunchedEffect(Unit) {
         while (true) {
             locked = ChallengeSession.isLockActive(context)
+            alarmSoon = AlarmScheduler.anyCommitted(context)
             uninstallProtected = UninstallGuard.isProtected(context)
             delay(1000)
         }
@@ -303,10 +307,10 @@ fun SettingsScreen(
                         SettingsRow(
                             icon = Icons.Filled.Apps,
                             title = tr("Allowed apps", "அனுமதிக்கப்பட்ட ஆப்கள்"),
-                            subtitle = if (locked) {
+                            subtitle = if (locked || alarmSoon) {
                                 tr(
-                                    "Locked until your challenge ends, so the list can't be changed right now.",
-                                    "சவால் முடியும் வரை பூட்டப்பட்டுள்ளது, அதனால் இந்த பட்டியலை இப்போது மாற்ற முடியாது."
+                                    "Locked until your challenge ends, or while an alarm rings within 2 hours, so the list can't be changed right now.",
+                                    "சவால் முடியும் வரை, அல்லது 2 மணி நேரத்துக்குள் அலாரம் அடிக்கப்போகும்போது, பூட்டப்பட்டிருக்கும். அதனால் இந்த பட்டியலை இப்போது மாற்ற முடியாது."
                                 )
                             } else {
                                 tr(
@@ -314,7 +318,7 @@ fun SettingsScreen(
                                     "போன், கேமரா எப்போதும் திறந்திருக்கும். WhatsApp போல, உங்களுக்கு இன்னும் தேவையான மற்ற ஆப்களை தேர்ந்தெடுங்கள்."
                                 )
                             },
-                            enabled = !locked,
+                            enabled = !(locked || alarmSoon),
                             onClick = onOpenAllowedApps,
                             showChevron = true
                         )
@@ -333,8 +337,8 @@ fun SettingsScreen(
                             title = tr("Password", "கடவுச்சொல்"),
                             subtitle = if (uninstallProtected) {
                                 tr(
-                                    "Locked until your challenge is done. It can't be seen or used now.",
-                                    "சவால் முடியும் வரை பூட்டப்பட்டுள்ளது. இப்போது பார்க்கவோ பயன்படுத்தவோ முடியாது."
+                                    "Locked until your challenge is done, or while an alarm rings within 2 hours. It can't be seen or used now.",
+                                    "சவால் முடியும் வரை, அல்லது 2 மணி நேரத்துக்குள் அலாரம் அடிக்கப்போகும்போது, பூட்டப்பட்டிருக்கும். இப்போது பார்க்கவோ பயன்படுத்தவோ முடியாது."
                                 )
                             } else {
                                 tr(

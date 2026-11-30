@@ -141,11 +141,21 @@ fun AlarmEditScreen(alarmId: Int, onClose: () -> Unit) {
                             onClick = saveAlarm,
                             modifier = Modifier.tourTarget(tour, "save")
                         ) {
-                            Icon(
-                                Icons.Default.Check,
-                                contentDescription = tr("Save alarm", "அலாரத்தை சேமி"),
-                                tint = OrangeEnd
-                            )
+                            // White tick inside an orange circle.
+                            Box(
+                                modifier = Modifier
+                                    .size(36.dp)
+                                    .clip(CircleShape)
+                                    .background(OrangeEnd),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    Icons.Default.Check,
+                                    contentDescription = tr("Save alarm", "அலாரத்தை சேமி"),
+                                    tint = Color.White,
+                                    modifier = Modifier.size(22.dp)
+                                )
+                            }
                         }
                     }
                 },

@@ -8,10 +8,11 @@ DisciplineX is an Android discipline app built around alarms and exercise challe
 
 - Create alarms with repeat schedules, labels, exercise types, targets, and time limits.
 - Complete exercise challenges, including camera-based rep counting for supported exercises.
-- Track streaks, challenge history, statistics, and achievements.
+- Track streaks, challenge history, statistics, and achievements (12 badges, see [Achievements](#achievements)).
 - Configure appearance and language (English or Tamil), alarm sound, and vibration.
 - Manage allowed apps and review the permissions needed by the app lock.
 - Use emergency-unlock and uninstall-protection flows when configured.
+- A phone-style alarm screen with a **Start** button and a **slide to stop** control, and a full-screen **Task Completed!** page with an **Unlock phone** button.
 - Review in-app explanations from the information buttons and **Settings → About → How DisciplineX Works**.
 
 ## How a challenge works
@@ -22,7 +23,33 @@ DisciplineX is an Android discipline app built around alarms and exercise challe
 4. If the time limit expires, the challenge is recorded as missed and the lock behavior follows the configured rules.
 5. During a challenge, leaving the app is subject to the away-time rule. Emergency-unlock options are available for recovery as described in the app.
 
-An alarm that is close to ringing may be protected from editing or deletion. The exact behavior and remaining time are explained in the app.
+### The 2-hour rule
+
+When any alarm is due to ring within the next 2 hours, the following are locked so they cannot be changed at the last minute:
+
+- editing, switching off or deleting that alarm;
+- the **Allowed apps** list;
+- the uninstall **Password** (it stays hidden and cannot be used, and uninstall / protection switch-off stays blocked).
+
+The same locks apply while a challenge is pending or missed. The exact behavior is explained in the app.
+
+### The alarm screen
+
+When an alarm rings, a black full-screen page shows the time, the label and the exercise. **Start** (orange) opens the challenge. **Slide to stop** only stops the sound, exactly like the old Dismiss button: the time limit keeps running and the apps stay locked.
+
+When the challenge is finished, a **Task Completed!** page appears with an **Unlock phone** button that unlocks the phone and returns to Home.
+
+## Achievements
+
+Badges unlock only from real, stored activity. Colors use the app palette (orange, white, black, green).
+
+| Badge group | Goals |
+| --- | --- |
+| Streak (best streak) | 3, 7, 14, 30, 50, 100 days |
+| Finished challenges | 1, 50, 100, 250 |
+| Total repetitions | 500, 1000 |
+
+Open **Stats → Achievements** to see each badge, its requirement and your progress.
 
 ## App lock and permissions
 

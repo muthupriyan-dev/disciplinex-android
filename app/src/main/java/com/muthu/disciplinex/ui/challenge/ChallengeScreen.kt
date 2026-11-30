@@ -63,6 +63,9 @@ import java.util.Locale
 private fun isDebugBuild(context: android.content.Context): Boolean =
     (context.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0
 
+/** Set to true by a challenge screen once it shows "Task Completed!" (hides the guide button). */
+internal val LocalChallengeCompleted = compositionLocalOf { mutableStateOf(false) }
+
 /**
  * Two kinds of challenge:
  *  - Timed (Reading / Meditation / Walking): a countdown that only runs while
@@ -88,7 +91,9 @@ fun ChallengeScreen(
         (if (distance) challengeTourStepsDistance() else challengeTourSteps(timed)).filter { tour.bounds.containsKey(it.key) }
     }
 
-    CompositionLocalProvider(LocalTourState provides tour) {
+    val completed = remember { mutableStateOf(false) }
+
+    CompositionLocalProvider(LocalTourState provides tour, LocalChallengeCompleted provides completed) {
         Box(modifier = Modifier.fillMaxSize()) {
             if (distance) {
                 WalkChallenge(targetMeters, onComplete, onMissed)
@@ -97,11 +102,13 @@ fun ChallengeScreen(
             } else {
                 RepChallenge(exerciseName, targetReps, onComplete, onMissed)
             }
-            GuideButton(
-                onClick = { showTour = true },
-                modifier = Modifier.align(Alignment.TopEnd).statusBarsPadding()
-            )
-            if (showTour) {
+            if (!completed.value) {
+                GuideButton(
+                    onClick = { showTour = true },
+                    modifier = Modifier.align(Alignment.TopEnd).statusBarsPadding()
+                )
+            }
+            if (showTour && !completed.value) {
                 TourOverlay(steps, tour, onFinish = { showTour = false })
             }
         }
@@ -313,6 +320,13 @@ private fun TimedChallenge(exerciseName: String, durationMinutes: Int, onComplet
         label = "timedProgress"
     )
 
+    if (isComplete) {
+        val completedFlag = LocalChallengeCompleted.current
+        SideEffect { completedFlag.value = true }
+        TaskCompletedScreen(onUnlock = onComplete)
+        return
+    }
+
     Scaffold(containerColor = Background) { padding ->
         Column(
             modifier = Modifier
@@ -363,10 +377,7 @@ private fun TimedChallenge(exerciseName: String, durationMinutes: Int, onComplet
 
             Spacer(modifier = Modifier.weight(1f))
 
-            if (isComplete) {
-                CompleteCelebration(modifier = Modifier.tour("bottom").padding(bottom = 16.dp))
-                PrimaryPillButton(text = tr("Finish & Unlock Phone", "முடித்து போனை திற"), onClick = onComplete)
-            } else {
+            if (!isComplete) {
                 Text(
                     text = when {
                         timerDone && stepsMissing > 0 -> tr("Timer done \u2014 keep walking: $stepsMissing more steps.", "டைமர் முடிந்தது \u2014 தொடர்ந்து நடங்கள்: இன்னும் $stepsMissing காலடிகள் மீதம்.")
@@ -425,6 +436,13 @@ private fun RepChallenge(exerciseName: String, target: Int, onComplete: () -> Un
         animationSpec = tween(200),
         label = "progress"
     )
+
+    if (isComplete) {
+        val completedFlag = LocalChallengeCompleted.current
+        SideEffect { completedFlag.value = true }
+        TaskCompletedScreen(onUnlock = onComplete)
+        return
+    }
 
     Scaffold(containerColor = Background) { padding ->
         Column(
@@ -491,13 +509,6 @@ private fun RepChallenge(exerciseName: String, target: Int, onComplete: () -> Un
             Spacer(modifier = Modifier.weight(1f))
 
             when {
-                isComplete -> {
-                    CompleteCelebration(modifier = Modifier.tour("bottom").padding(bottom = 16.dp))
-                    PrimaryPillButton(
-                        text = tr("Finish & Unlock Phone", "முடித்து போனை திற"),
-                        onClick = onComplete
-                    )
-                }
                 usesCamera -> {
                     if (isDebugBuild(LocalContext.current) && debugText.isNotBlank()) {
                         Text(
@@ -636,47 +647,6 @@ private fun GetReadyCountdown(onDone: () -> Unit, modifier: Modifier = Modifier)
 }
 
 /** Shown when the challenge is done: a little pop-in and the streak counting up. */
-@Composable
-private fun CompleteCelebration(modifier: Modifier = Modifier) {
-    val context = LocalContext.current
-    val streakBefore = remember { StreakStore.currentStreak(context) }
-    val alreadyCounted = remember { StreakStore.status(context, LocalDate.now()) == StreakStore.DayStatus.DONE }
-    val streakAfter = if (alreadyCounted) streakBefore else streakBefore + 1
-    var shown by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) {
-        delay(200)
-        shown = true
-    }
-    val scale by animateFloatAsState(
-        targetValue = if (shown) 1f else 0.4f,
-        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy),
-        label = "celebrateScale"
-    )
-    val count by animateIntAsState(
-        targetValue = if (shown) streakAfter else streakBefore,
-        animationSpec = tween(900),
-        label = "streakCount"
-    )
-    Column(
-        modifier = modifier.scale(scale),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Text("\uD83C\uDF89", fontSize = 36.sp)
-        Text(
-            text = tr("Challenge complete!", "சவால் முடிந்தது!"),
-            color = Success,
-            fontWeight = FontWeight.Bold,
-            style = MaterialTheme.typography.titleLarge
-        )
-        Text(
-            text = tr("\uD83D\uDD25 $count day streak", "\uD83D\uDD25 $count நாள் தொடர்ச்சியான சாதனை"),
-            color = TextMuted,
-            fontWeight = FontWeight.SemiBold,
-            style = MaterialTheme.typography.bodyMedium
-        )
-    }
-}
-
 @Composable
 private fun ProgressRing(
     progress: Float,
@@ -825,6 +795,13 @@ private fun WalkChallenge(targetMeters: Int, onComplete: () -> Unit, onMissed: (
         String.format(Locale.US, "%02d:%02d", rem / 60, rem % 60)
     }
 
+    if (isComplete) {
+        val completedFlag = LocalChallengeCompleted.current
+        SideEffect { completedFlag.value = true }
+        TaskCompletedScreen(onUnlock = onComplete)
+        return
+    }
+
     Scaffold(containerColor = Background) { padding ->
         Column(
             modifier = Modifier
@@ -885,10 +862,7 @@ private fun WalkChallenge(targetMeters: Int, onComplete: () -> Unit, onMissed: (
 
             Spacer(modifier = Modifier.weight(1f))
 
-            if (isComplete) {
-                CompleteCelebration(modifier = Modifier.tour("bottom").padding(bottom = 16.dp))
-                PrimaryPillButton(text = tr("Finish & Unlock Phone", "முடித்து போனை திற"), onClick = onComplete)
-            } else {
+            if (!isComplete) {
                 Text(
                     text = if (sensorReady) {
                         tr("Walk with your phone \u2014 steps count even with the screen off.", "போனுடன் நடங்கள் \u2014 திரை அணைந்திருந்தாலும் காலடிகள் எண்ணப்படும்.")

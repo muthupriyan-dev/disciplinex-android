@@ -6,12 +6,12 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class AchievementsTest {
-    private val ids = listOf("first", "streak3", "streak7", "streak30", "done100", "reps500")
+    private val ids = listOf("first", "streak3", "streak7", "streak14", "streak30", "streak50", "streak100", "done50", "done100", "done250", "reps500", "reps1000")
 
-    @Test fun sixAchievements_inOrder_withTheirGoals() {
+    @Test fun allAchievements_inOrder_withTheirGoals() {
         val list = Achievements.evaluate(totalDone = 0, bestStreak = 0, totalReps = 0)
         assertEquals(ids, list.map { it.id })
-        assertEquals(listOf(1, 3, 7, 30, 100, 500), list.map { it.goal })
+        assertEquals(listOf(1, 3, 7, 14, 30, 50, 100, 50, 100, 250, 500, 1000), list.map { it.goal })
     }
 
     @Test fun nothingUnlocked_withoutActivity() {
@@ -25,6 +25,7 @@ class AchievementsTest {
         assertEquals(1, list.getValue("streak7").progress)
         assertEquals(1, list.getValue("streak30").progress)
         assertEquals(1, list.getValue("done100").progress)
+        assertEquals(1, list.getValue("streak100").progress)
         assertEquals(50, list.getValue("reps500").progress)
         assertTrue(list.getValue("first").unlocked)
         assertFalse(list.getValue("streak3").unlocked)
@@ -32,8 +33,11 @@ class AchievementsTest {
 
     @Test fun unlocksExactlyAtTheGoal() {
         val below = Achievements.evaluate(totalDone = 99, bestStreak = 29, totalReps = 499)
-        assertEquals(listOf("first", "streak3", "streak7"), below.filter { it.unlocked }.map { it.id })
-        val at = Achievements.evaluate(totalDone = 100, bestStreak = 30, totalReps = 500)
+        assertEquals(
+            listOf("first", "streak3", "streak7", "streak14", "done50"),
+            below.filter { it.unlocked }.map { it.id }
+        )
+        val at = Achievements.evaluate(totalDone = 1000, bestStreak = 100, totalReps = 1000)
         assertTrue(at.all { it.unlocked })
     }
 
