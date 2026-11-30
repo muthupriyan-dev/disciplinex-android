@@ -1,60 +1,74 @@
 # DisciplineX — Native Android
 
-A discipline app: **an alarm rings, and your phone stays locked down until you finish a challenge.** Push-ups, squats and jumping jacks are counted by the camera; Walking (with a step check), Meditation and Reading run on a timer you can't skip.
+DisciplineX is an Android discipline app built around alarms and exercise challenges. When an alarm rings, a challenge can keep the app lock active until you complete the task or the time limit expires. Exercise repetitions can be counted with the camera; Walking can use a step check.
 
-## How it works (v1.3)
-1. **Alarm list.** Add as many alarms as you want with the **+** button. Each has a time (drum-style wheel), repeat (every day, specific weekdays, once, or **Custom** dates), label, exercise, target and a **time limit** ("finish within N minutes").
-2. **Alarm rings.** The lock turns ON and the time limit starts. Dismiss only stops the sound.
-3. **Finish in time.** The phone unlocks and the day counts for your streak.
-4. **Miss the time limit.** The day is missed: the streak resets and the phone stays locked for **24 hours**. You can't carry on after the time is up.
-5. **Away rule.** During a challenge you may leave the app for up to 5 minutes (an emergency). Come back later and the progress starts again from zero.
-6. **Emergency unlock.** After a *missed* challenge you can unlock early from Home: keep the app open for 10 minutes (the clock pauses when you leave it), then the phone unlocks for 30 minutes and locks again by itself. The day stays missed and the streak stays 0.
-7. **Alarm lock-in.** An alarm that rings within 2 hours can't be switched off, edited or deleted.
+> **Important:** DisciplineX is a self-discipline tool, not a security product. Android, device manufacturers, and user-granted permissions limit what any app lock can enforce. Read [Known limitations](#known-limitations) before relying on it.
 
-## Settings
-- **Appearance:** theme (system / light / dark), language (English / தமிழ்).
-- **Alarm preferences:** ringtone, vibration, test alarm sound.
-- **Lock & Protection:** allowed apps (with icons), emergency unlock info, uninstall password, permission status with fix buttons.
-- **Progress & History:** streak history calendar. Statistics opens from Home, and the Achievements badges open from the Statistics screen. Tap a badge to see its requirement, progress and status.
-- **Data & Privacy:** save / restore a backup file, privacy explanation.
-- **About:** **How DisciplineX Works**, app version.
+## Features
 
-**How DisciplineX Works** (Settings → About; Tamil: *DisciplineX எப்படி செயல்படுகிறது?*) explains the app in plain language, in five sections: *When Your Alarm Rings*, *Complete Your Challenge*, *What Happens When You Miss a Challenge?*, *Alarm & Security* and *Permissions & Privacy*. Each section is a group of short situation cards with an icon, a title and a description. It is read-only text, so it never changes any setting. Every number in it (5 minutes away, 10 minutes wait, 30 minutes unlock, 24 hours lock, 2 hours before an alarm) comes from the code. If you change one of those rules, update `ui/settings/HowAppWorksScreen.kt` and this README too.
+- Create alarms with repeat schedules, labels, exercise types, targets, and time limits.
+- Complete exercise challenges, including camera-based rep counting for supported exercises.
+- Track streaks, challenge history, statistics, and achievements.
+- Configure appearance and language (English or Tamil), alarm sound, and vibration.
+- Manage allowed apps and review the permissions needed by the app lock.
+- Use emergency-unlock and uninstall-protection flows when configured.
+- Review in-app explanations from the information buttons and **Settings → About → How DisciplineX Works**.
 
-Every screen also has an **(i)** button that explains what is on it.
+## How a challenge works
 
-## App lock
-- An accessibility service blocks every app except Phone, Camera, your allowed apps, keyboards, the home screen and system screens.
-- It also checks split-screen and floating windows.
-- System Settings is blocked while locked, so the lock can't be switched off from the Accessibility page.
-- It watches *which app is opening* (package name). It reads on-screen text only on the system's uninstall dialog, the device-admin screen and the "stop the service" dialog, to see whether they are about DisciplineX. It never reads messages, other apps' screens or what you type, and it does not listen to typing events.
-- **Uninstall protection:** DisciplineX is a device admin (it asks for no control over your phone). While a challenge is pending, missed or in emergency unlock, Android refuses to uninstall it and the uninstall password stays hidden. When the phone is not locked, the password in Settings lets you uninstall.
-- Alarms and the allowed-apps list can't be edited while locked.
+1. Create an alarm and choose its schedule and challenge.
+2. When it rings, the challenge starts and the app lock is enabled.
+3. Complete the challenge before the time limit to finish the session.
+4. If the time limit expires, the challenge is recorded as missed and the lock behavior follows the configured rules.
+5. During a challenge, leaving the app is subject to the away-time rule. Emergency-unlock options are available for recovery as described in the app.
 
-## Installing on a friend's phone
-1. Install the APK (choose "Install anyway" if Play Protect warns).
-2. **Android 13+:** the Accessibility switch is greyed out for apps installed from an APK. Open Settings → Apps → DisciplineX → ⋮ → **Allow restricted settings**.
-3. Open the app and allow every permission it asks for.
-4. Some phones (Xiaomi, Oppo, Vivo, Realme, Samsung) stop background apps aggressively. Allow auto-start / "no restrictions" battery for DisciplineX.
+An alarm that is close to ringing may be protected from editing or deletion. The exact behavior and remaining time are explained in the app.
 
-## Known limits (Android does not allow more)
-- Uninstall protection needs the "Uninstall protection" permission to be On. Without it, the app can be uninstalled from the launcher (long-press → Uninstall).
-- adb, root and Safe mode can still get around the lock.
-- Safe mode switches off third-party accessibility services.
-- If the phone is switched off at alarm time, the alarm doesn't ring and nothing is recorded.
-- Camera counting can be fooled with a lot of effort; it is a self-discipline tool, not a security product.
+## App lock and permissions
 
-## Build (phone-only, via Codemagic)
-1. Push this repo to GitHub.
-2. Codemagic reads `codemagic.yaml`, generates the Gradle wrapper, builds a **signed release APK** and runs the unit tests.
-3. Download the APK and install it over the old one.
+The app lock uses an Android Accessibility Service to detect which app is in the foreground. It needs the permissions and system settings requested during setup. Some features also rely on camera, activity recognition/step counting, notifications, alarms, and background execution.
 
-**Signing:** release APKs are signed with a private key that lives only in Codemagic (reference name `dx_release_key`) and in your own backup. It is never committed. Lose it and you can no longer ship updates that install over the old version, so keep a safe copy of the keystore file and its passwords.
+On Android 13 and later, Android may require you to allow restricted settings for an app installed outside Google Play before enabling its Accessibility Service. Some manufacturers also restrict background apps; if alarms do not fire reliably, review the device's battery and auto-start settings for DisciplineX.
 
-## Project layout
-- `alarm/` — scheduling, ring screen, foreground service, boot re-arming, test sound
-- `lock/` — the accessibility service that enforces the lock
-- `pose/` — camera preview, ML Kit analyzer, rep counters (push-ups, squats, jumping jacks)
-- `data/` — alarms, `ChallengeSession` (lock, time limit, away rule, emergency unlock), streaks, challenge history, settings, backup, uninstall guard, step check
-- `domain/` — statistics and achievements calculation (badge artwork lives in `res/drawable-nodpi/badge_*.png`)
-- `ui/` — Compose screens: `home/`, `alarms/` (editor), `challenge/`, `onboarding/`, `stats/` (Statistics + Achievements), `settings/` (Settings, history calendar, allowed apps, backup, **How DisciplineX Works**), `navigation/`, `components/` (guide tour)
+Only enable the permissions needed for features you intend to use. The app explains its permission requirements in Settings.
+
+## Known limitations
+
+- Accessibility-based app locking is not tamper-proof. ADB, root access, Safe mode, forceful device-management tools, or manufacturer behavior may bypass or disable it.
+- Uninstall protection depends on enabling the app's device-admin protection. It does not prevent removal in every device or recovery scenario.
+- If the phone is powered off at alarm time, the alarm cannot ring.
+- Background execution and exact alarm behavior vary by Android version and device manufacturer.
+- Camera-based repetition counting can be inaccurate and may be fooled; it is intended for personal accountability, not security or medical use.
+- Some permissions and special-use foreground-service declarations may require additional review if distributing through Google Play.
+
+## Build
+
+This repository does not include the Gradle wrapper. The checked-in Codemagic workflow generates it and builds a signed release APK.
+
+1. Connect the repository to Codemagic.
+2. Add the Android release keystore in Codemagic with the reference name `dx_release_key`.
+3. Run the `disciplinex-android` workflow.
+4. Download the APK from the build artifacts and install it on a test device.
+
+The release signing key is not stored in this repository. Keep a secure backup of the keystore and its credentials; losing them can prevent updates from being installed over an existing release.
+
+The workflow also invokes `testDebugUnitTest`, but that step is configured not to fail the overall workflow if tests fail. Review its output separately rather than treating a successful APK build as proof that all tests passed.
+
+## Project structure
+
+- `app/src/main/java/com/muthu/disciplinex/alarm/` — alarm scheduling, ringing, and foreground service
+- `app/src/main/java/com/muthu/disciplinex/data/` — persisted app and challenge data
+- `app/src/main/java/com/muthu/disciplinex/domain/` — statistics and achievements
+- `app/src/main/java/com/muthu/disciplinex/lock/` — accessibility app lock and uninstall protection
+- `app/src/main/java/com/muthu/disciplinex/pose/` — camera preview and pose-based exercise counting
+- `app/src/main/java/com/muthu/disciplinex/ui/` — Jetpack Compose screens
+- `app/src/main/res/` — Android resources and app configuration
+
+## Troubleshooting
+
+- **Alarm did not ring:** Check notification/alarm permissions, battery restrictions, auto-start settings, and whether the device was powered on.
+- **App lock is unavailable:** Complete onboarding and enable the Accessibility Service and any other required permissions in Android Settings.
+- **Android blocks enabling Accessibility:** On Android 13+, open the app's system settings and allow restricted settings if Android presents that option.
+- **Release signing fails:** Confirm the `dx_release_key` keystore is configured in Codemagic and its alias/passwords are valid.
+
+For device-specific behavior, include your Android version, device model, steps to reproduce, and relevant build log when reporting a problem. Never include keystore files, passwords, or other secrets in an issue.
