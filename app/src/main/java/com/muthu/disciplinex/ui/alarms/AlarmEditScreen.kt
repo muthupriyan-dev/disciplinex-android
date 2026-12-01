@@ -89,7 +89,7 @@ fun AlarmEditScreen(alarmId: Int, onClose: () -> Unit) {
     val initIsAm = remember { hour24 < 12 }
 
 
-    // Used by the tick in the top bar and by the Save button at the bottom.
+    // Used by the Save button at the bottom.
     val saveAlarm: () -> Unit = save@{
         val alarm = AlarmEntry(
             id = existing?.id ?: AlarmStore.nextId(context),
@@ -136,28 +136,6 @@ fun AlarmEditScreen(alarmId: Int, onClose: () -> Unit) {
                 },
                 actions = {
                     GuideButton(onClick = { showTour = true })
-                    if (!locked && !committed) {
-                        IconButton(
-                            onClick = saveAlarm,
-                            modifier = Modifier.tourTarget(tour, "save")
-                        ) {
-                            // White tick inside an orange circle.
-                            Box(
-                                modifier = Modifier
-                                    .size(36.dp)
-                                    .clip(CircleShape)
-                                    .background(OrangeEnd),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(
-                                    Icons.Default.Check,
-                                    contentDescription = tr("Save alarm", "அலாரத்தை சேமி"),
-                                    tint = Color.White,
-                                    modifier = Modifier.size(22.dp)
-                                )
-                            }
-                        }
-                    }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = Surface)
             )
@@ -389,7 +367,7 @@ fun AlarmEditScreen(alarmId: Int, onClose: () -> Unit) {
 
             Button(
                 onClick = saveAlarm,
-                modifier = Modifier.fillMaxWidth().height(52.dp),
+                modifier = Modifier.fillMaxWidth().height(52.dp).tourTarget(tour, "save"),
                 shape = RoundedCornerShape(26.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = OrangeEnd)
             ) {
@@ -495,8 +473,8 @@ private fun alarmEditTourSteps(): List<TourStep> = listOf(
     ),
     TourStep(
         "save", tr("Save", "சேமி"),
-        tr("Tap the tick at the top any time to save. The alarm is set straight away.",
-            "சேமிக்க, எப்போது வேண்டுமானாலும் மேலே உள்ள சரிக்குறியை தட்டுங்கள். அலாரம் உடனே அமைக்கப்படும்.")
+        tr("Tap Save alarm at the bottom when you are ready. The alarm is set straight away.",
+            "தயாரானதும் கீழே உள்ள \"அலாரத்தை சேமி\" பொத்தானை தட்டுங்கள். அலாரம் உடனே அமைக்கப்படும்.")
     )
 )
 

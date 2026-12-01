@@ -35,7 +35,7 @@ The same locks apply while a challenge is pending or missed. The exact behavior 
 
 ### The alarm screen
 
-When an alarm rings, a black full-screen page shows the time, the label and the exercise. **Start** (orange) opens the challenge. **Slide to stop** only stops the sound, exactly like the old Dismiss button: the time limit keeps running and the apps stay locked.
+When an alarm rings, a clean white full-screen page shows a big black clock, the alarm label (if you set one) and the exercise. **Start** (orange) opens the challenge. **Slide to stop** only stops the sound, exactly like the old Dismiss button: the time limit keeps running and the apps stay locked.
 
 When the challenge is finished, a **Task Completed!** page appears with an **Unlock phone** button that unlocks the phone and returns to Home.
 

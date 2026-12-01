@@ -142,13 +142,13 @@ class AlarmRingActivity : ComponentActivity() {
     }
 }
 
-// The ring screen always uses this black look, like a phone's own alarm screen,
-// whatever the app theme is. The only accent colour is the app's orange.
-private val RingInk = Color.White
-private val RingMuted = Color(0xFF9A9AA4)
-private val RingBg = Color.Black
-private val RingBorder = Color(0xFF2C2C34)
-private val RingCard = Color(0xFF1C1C1E)
+// The ring screen always uses this clean white look with a black clock, whatever the
+// app theme is. The only accent colour is the app's orange.
+private val RingInk = Color.Black
+private val RingMuted = Color(0xFF6B6B75)
+private val RingBg = Color.White
+private val RingBorder = Color(0xFFE2E2E8)
+private val RingCard = Color(0xFFF1F1F5)
 
 @Composable
 private fun AlarmRingScreen(onStart: () -> Unit, onClose: () -> Unit) {
@@ -212,25 +212,27 @@ private fun AlarmRingScreen(onStart: () -> Unit, onClose: () -> Unit) {
             ) {
                 when (phase) {
                     ChallengeSession.Phase.WAITING -> {
-                        // Like a phone's alarm screen: small label, one huge clock.
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(
-                                Icons.Filled.Alarm,
-                                contentDescription = null,
-                                tint = RingMuted,
-                                modifier = Modifier.size(34.dp)
-                            )
-                            Spacer(modifier = Modifier.width(10.dp))
-                            Text(
-                                text = if (label.isBlank()) tr("Time to move!", "உடலை அசைக்க வேண்டிய நேரம்!") else label,
-                                color = RingMuted,
-                                fontSize = 34.sp,
-                                fontWeight = FontWeight.Medium,
-                                textAlign = TextAlign.Center,
-                                modifier = Modifier.weight(1f, fill = false)
-                            )
+                        // Like a phone's alarm screen: (optional) label, one huge black clock.
+                        if (label.isNotBlank()) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(
+                                    Icons.Filled.Alarm,
+                                    contentDescription = null,
+                                    tint = RingMuted,
+                                    modifier = Modifier.size(30.dp)
+                                )
+                                Spacer(modifier = Modifier.width(10.dp))
+                                Text(
+                                    text = label,
+                                    color = RingMuted,
+                                    fontSize = 30.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    textAlign = TextAlign.Center,
+                                    modifier = Modifier.weight(1f, fill = false)
+                                )
+                            }
+                            Spacer(modifier = Modifier.height(8.dp))
                         }
-                        Spacer(modifier = Modifier.height(8.dp))
                         ClockHero(clock, suffix)
                         Spacer(modifier = Modifier.height(20.dp))
                         InfoPill("$exercise \u00b7 $summary")
@@ -241,13 +243,6 @@ private fun AlarmRingScreen(onStart: () -> Unit, onClose: () -> Unit) {
                             fontSize = 16.sp,
                             fontWeight = FontWeight.SemiBold,
                             textAlign = TextAlign.Center
-                        )
-                        Spacer(modifier = Modifier.height(20.dp))
-                        LockCaption(
-                            tr(
-                                "Miss it and your streak resets. Your apps stay locked for 24 hours.",
-                                "தவறினால் தொடர்ச்சியான சாதனை 0 ஆகும். ஆப்கள் 24 மணி நேரம் பூட்டியே இருக்கும்."
-                            )
                         )
                     }
 
@@ -307,18 +302,6 @@ private fun AlarmRingScreen(onStart: () -> Unit, onClose: () -> Unit) {
                     PrimaryRingButton(tr("Start", "தொடங்கு"), OrangeEnd, onStart)
                     Spacer(modifier = Modifier.height(14.dp))
                     SlideToStop(onStop = onClose)
-                    Spacer(modifier = Modifier.height(10.dp))
-                    Text(
-                        text = tr(
-                            "Sliding to stop only stops the sound. The time limit keeps running and your apps stay locked.",
-                            "ஸ்லைடு செய்தால் ஒலி மட்டுமே நிற்கும். நேர வரம்பு தொடர்ந்து ஓடும், ஆப்கள் பூட்டியே இருக்கும்."
-                        ),
-                        color = RingMuted,
-                        fontSize = 12.sp,
-                        lineHeight = 17.sp,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.fillMaxWidth()
-                    )
                 }
                 ChallengeSession.Phase.IN_PROGRESS ->
                     PrimaryRingButton(tr("Continue challenge", "சவாலை தொடர்"), OrangeEnd, onStart, Icons.Filled.PlayArrow)
@@ -606,7 +589,7 @@ private fun SlideToStop(onStop: () -> Unit) {
                 .align(Alignment.CenterStart)
                 .size(knob)
                 .clip(CircleShape)
-                .background(Brush.verticalGradient(listOf(Color(0xFF3A3A3F), Color(0xFF232326))))
+                .background(Brush.verticalGradient(listOf(Color(0xFF4A4A50), Color(0xFF2A2A2E))))
                 .border(1.dp, OrangeEnd.copy(alpha = 0.55f), CircleShape)
                 .pointerInput(maxPx) {
                     detectHorizontalDragGestures(

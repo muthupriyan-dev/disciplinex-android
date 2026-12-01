@@ -14,7 +14,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -154,22 +156,16 @@ fun AchievementsScreen(onBack: () -> Unit) {
                 ProgressBanner(achievements)
 
                 achievements.chunked(columns).forEachIndexed { rowIndex, rowItems ->
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(IntrinsicSize.Min),
-                        horizontalArrangement = Arrangement.spacedBy(GAP)
-                    ) {
+                    EqualHeightRow(columns = columns, gap = GAP) {
                         rowItems.forEachIndexed { col, a ->
                             BadgeCard(
                                 a = a,
                                 index = rowIndex * columns + col,
                                 isNew = a.id in newIds,
                                 onClick = { selected = a },
-                                modifier = Modifier.weight(1f).fillMaxHeight()
+                                modifier = Modifier
                             )
                         }
-                        repeat(columns - rowItems.size) { Spacer(Modifier.weight(1f)) }
                     }
                 }
 
@@ -182,6 +178,24 @@ fun AchievementsScreen(onBack: () -> Unit) {
 }
 
 private val GAP = 10.dp
+
+/**
+ * A row of [columns] equal-width cells that are all as tall as the tallest one.
+ * (Replaces IntrinsicSize.Min, which under-measured the cards in English and cut off the
+ * progress text at the bottom.) Missing cells at the end of the last row stay empty.
+ */
+@Composable
+private fun EqualHeightRow(columns: Int, gap: Dp, content: @Composable () -> Unit) {
+    Layout(content = content, modifier = Modifier.fillMaxWidth()) { measurables, constraints ->
+        val gapPx = gap.roundToPx()
+        val cellW = ((constraints.maxWidth - gapPx * (columns - 1)) / columns).coerceAtLeast(0)
+        val h = measurables.maxOfOrNull { it.maxIntrinsicHeight(cellW) } ?: 0
+        val placeables = measurables.map { it.measure(Constraints.fixed(cellW, h)) }
+        layout(constraints.maxWidth, h) {
+            placeables.forEachIndexed { i, p -> p.place(i * (cellW + gapPx), 0) }
+        }
+    }
+}
 
 // ---------------------------------------------------------------------------------------------
 // Celebration bookkeeping (UI only)

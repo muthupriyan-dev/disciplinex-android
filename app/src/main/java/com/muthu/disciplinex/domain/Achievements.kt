@@ -30,7 +30,7 @@ object Achievements {
         Achievement("streak14", "14-Day Streak", "14 நாள் தொடர்ச்சியான சாதனை", 14, bestStreak, "days", "நாட்கள்", "Complete challenges for 14 days", "14 நாட்கள் தொடர்ந்து சவால்களை முடியுங்கள்"),
         Achievement("streak30", "30-Day Streak", "30 நாள் தொடர்ச்சியான சாதனை", 30, bestStreak, "days", "நாட்கள்", "Complete challenges for 30 days", "30 நாட்கள் தொடர்ந்து சவால்களை முடியுங்கள்"),
         Achievement("streak50", "50-Day Challenge", "50 நாள் சவால்", 50, bestStreak, "days", "நாட்கள்", "Keep your streak alive for 50 days", "50 நாட்கள் தொடர்ச்சியான சாதனையை தொடருங்கள்"),
-        Achievement("streak100", "100-Day Legend", "100 நாள் சாதனையாளர்", 100, bestStreak, "days", "நாட்கள்", "Keep your streak alive for 100 days", "100 நாட்கள் தொடர்ச்சியான சாதனையை தொடருங்கள்"),
+        Achievement("streak100", "100-Day Legend", "100 நாள் சாதனை", 100, bestStreak, "days", "நாட்கள்", "Keep your streak alive for 100 days", "100 நாட்கள் தொடர்ச்சியான சாதனையை தொடருங்கள்"),
         Achievement("done50", "50 Challenges", "50 சவால்கள்", 50, totalDone, "challenges", "சவால்கள்", "Complete 50 challenges", "50 சவால்களை முடியுங்கள்"),
         Achievement("done100", "100 Challenges", "100 சவால்கள்", 100, totalDone, "challenges", "சவால்கள்", "Complete 100 challenges", "100 சவால்களை முடியுங்கள்"),
         Achievement("done250", "250 Challenges", "250 சவால்கள்", 250, totalDone, "challenges", "சவால்கள்", "Complete 250 challenges", "250 சவால்களை முடியுங்கள்"),
