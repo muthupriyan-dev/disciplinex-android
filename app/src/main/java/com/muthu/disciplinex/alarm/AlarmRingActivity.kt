@@ -6,11 +6,19 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
 import android.util.Log
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.ui.input.pointer.pointerInput
@@ -149,6 +157,8 @@ private val RingMuted = Color(0xFF6B6B75)
 private val RingBg = Color.White
 private val RingBorder = Color(0xFFE2E2E8)
 private val RingCard = Color(0xFFF1F1F5)
+// Used only for the last-minute warning.
+private val RingWarn = Color(0xFFD32F2F)
 
 @Composable
 private fun AlarmRingScreen(onStart: () -> Unit, onClose: () -> Unit) {
@@ -185,17 +195,22 @@ private fun AlarmRingScreen(onStart: () -> Unit, onClose: () -> Unit) {
         label = "ringAppear"
     )
 
-    Box(
+    BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
             .background(RingBg)
-            .statusBarsPadding()
-            .navigationBarsPadding()
+            // Status bar, navigation bar and display cut-outs; the buttons never sit under them.
+            .windowInsetsPadding(WindowInsets.safeDrawing)
     ) {
+        val compactHeight = maxHeight < 640.dp
+        // The action area sits a little above the bottom edge (more on tall screens).
+        val bottomPad = if (compactHeight) 24.dp else 40.dp
+        val contentWidth = maxWidth - 48.dp
+        val fontScale = LocalDensity.current.fontScale
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(start = 24.dp, end = 24.dp, top = 24.dp, bottom = 16.dp)
+                .padding(start = 24.dp, end = 24.dp, top = if (compactHeight) 12.dp else 24.dp, bottom = bottomPad)
                 .graphicsLayer {
                     alpha = appear
                     translationY = (1f - appear) * 24.dp.toPx()
@@ -233,17 +248,11 @@ private fun AlarmRingScreen(onStart: () -> Unit, onClose: () -> Unit) {
                             }
                             Spacer(modifier = Modifier.height(8.dp))
                         }
-                        ClockHero(clock, suffix)
+                        ClockHero(clock, suffix, contentWidth, fontScale)
                         Spacer(modifier = Modifier.height(20.dp))
                         InfoPill("$exercise \u00b7 $summary")
                         Spacer(modifier = Modifier.height(14.dp))
-                        Text(
-                            text = tr("${timeLeftText(msLeft)} left to finish", "முடிக்க ${timeLeftText(msLeft)} மீதம்"),
-                            color = if (msLeft / 1000 < 60) OrangeEnd else RingMuted,
-                            fontSize = 16.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            textAlign = TextAlign.Center
-                        )
+                        CountdownChip(msLeft)
                     }
 
                     ChallengeSession.Phase.IN_PROGRESS -> {
@@ -251,7 +260,17 @@ private fun AlarmRingScreen(onStart: () -> Unit, onClose: () -> Unit) {
                         Spacer(modifier = Modifier.height(16.dp))
                         InfoPill("$exercise \u00b7 $summary")
                         Spacer(modifier = Modifier.height(32.dp))
-                        CountdownRing(msLeft = msLeft, windowMs = windowMs, pulse = false)
+                        CountdownRing(msLeft = msLeft, windowMs = windowMs, ringSize = minOf(240.dp, contentWidth))
+                        if (msLeft / 1000 < 60) {
+                            Spacer(modifier = Modifier.height(16.dp))
+                            Text(
+                                tr("Less than a minute left!", "ஒரு நிமிடத்துக்கும் குறைவான நேரமே உள்ளது!"),
+                                color = RingWarn,
+                                fontSize = 16.sp,
+                                fontWeight = FontWeight.Bold,
+                                textAlign = TextAlign.Center
+                            )
+                        }
                     }
 
                     ChallengeSession.Phase.MISSED -> {
@@ -343,16 +362,23 @@ private fun LiveEyebrow(text: String, live: Boolean) {
     }
 }
 
-/** The current time, big, like a real alarm clock. */
+/**
+ * The current time, big, like a real alarm clock. The size follows the width that is available
+ * (and ignores the system font scale, which would otherwise push "12:45 PM" off narrow screens).
+ */
 @Composable
-private fun ClockHero(clock: String, suffix: String) {
+private fun ClockHero(clock: String, suffix: String, availableWidth: Dp, fontScale: Float) {
+    val suffixDp = if (suffix.isEmpty()) 0f else 8f + suffix.length * 24f * fontScale * 0.65f
+    val clockDp = ((availableWidth.value - suffixDp) / (clock.length * 0.5f + 0.3f)).coerceIn(56f, 104f)
     Row(verticalAlignment = Alignment.Bottom) {
         Text(
             text = clock,
             color = RingInk,
-            fontSize = 104.sp,
+            fontSize = (clockDp / fontScale).sp,
             fontWeight = FontWeight.SemiBold,
-            letterSpacing = (-3).sp
+            letterSpacing = (-3).sp,
+            maxLines = 1,
+            softWrap = false
         )
         if (suffix.isNotEmpty()) {
             Spacer(modifier = Modifier.width(8.dp))
@@ -361,7 +387,9 @@ private fun ClockHero(clock: String, suffix: String) {
                 color = RingMuted,
                 fontSize = 24.sp,
                 fontWeight = FontWeight.Medium,
-                modifier = Modifier.padding(bottom = 22.dp)
+                maxLines = 1,
+                softWrap = false,
+                modifier = Modifier.padding(bottom = (clockDp * 0.2f).dp)
             )
         }
     }
@@ -390,30 +418,104 @@ private fun InfoPill(text: String) {
     }
 }
 
+/** True when the phone's animation scale is switched off ("remove animations"). */
+@Composable
+private fun reduceMotion(): Boolean {
+    val context = LocalContext.current
+    return remember {
+        try {
+            Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
+        } catch (e: Exception) {
+            false
+        }
+    }
+}
+
+/** 0..1 breathing value while [active]; steady (0.6) with reduced motion; 0 when inactive. */
+@Composable
+private fun warningPulse(active: Boolean): Float {
+    if (!active) return 0f
+    if (reduceMotion()) return 0.6f
+    val transition = rememberInfiniteTransition(label = "warn")
+    val v by transition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(700), RepeatMode.Reverse),
+        label = "warnValue"
+    )
+    return v
+}
+
 /**
- * The time left, as a thin gradient ring that shrinks with a glowing dot at its end.
- * The time turns red only in the last minute, so red means "hurry".
+ * The time left, shown before the challenge is started: big digits in a rounded box.
+ * In the last 60 seconds the box turns red and pulses, and says so in words.
  */
 @Composable
-private fun CountdownRing(msLeft: Long, windowMs: Long, pulse: Boolean) {
-    val progress = (msLeft.toFloat() / windowMs).coerceIn(0f, 1f)
-    val sec = (msLeft / 1000).toInt()
-    val timeText = if (sec >= 3600) {
-        String.format(Locale.US, "%d:%02d:%02d", sec / 3600, (sec % 3600) / 60, sec % 60)
-    } else {
-        String.format(Locale.US, "%02d:%02d", sec / 60, sec % 60)
+private fun CountdownChip(msLeft: Long) {
+    val sec = (msLeft / 1000).toInt().coerceAtLeast(0)
+    val warn = sec < 60
+    val pulse = warningPulse(warn)
+    val color = if (warn) RingWarn else RingInk
+    val shape = RoundedCornerShape(22.dp)
+    val spoken = tr("${timeLeftText(msLeft)} left to finish", "முடிக்க ${timeLeftText(msLeft)} மீதம்")
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier
+            .clip(shape)
+            .background(if (warn) RingWarn.copy(alpha = 0.06f + 0.08f * pulse) else RingCard)
+            .border(if (warn) 2.dp else 1.dp, if (warn) RingWarn else RingBorder, shape)
+            .padding(horizontal = 28.dp, vertical = 12.dp)
+            .semantics(mergeDescendants = true) { contentDescription = spoken }
+    ) {
+        Text(
+            text = timeLeftText(msLeft),
+            color = color,
+            fontSize = 42.sp,
+            fontWeight = FontWeight.Bold,
+            letterSpacing = (-1).sp,
+            maxLines = 1,
+            softWrap = false
+        )
+        Text(
+            text = tr("left to finish", "முடிக்க மீதம்"),
+            color = if (warn) RingWarn else RingMuted,
+            fontSize = 14.sp,
+            textAlign = TextAlign.Center
+        )
+        if (warn) {
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = tr("Less than a minute left!", "ஒரு நிமிடத்துக்கும் குறைவான நேரமே உள்ளது!"),
+                color = RingWarn,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center
+            )
+        }
     }
+}
 
-    val transition = rememberInfiniteTransition(label = "ringGlow")
-    val breathing by transition.animateFloat(
-        initialValue = 0.05f,
-        targetValue = 0.16f,
-        animationSpec = infiniteRepeatable(tween(1400), RepeatMode.Reverse),
-        label = "ringGlowAlpha"
-    )
-    val glow = if (pulse) breathing else 0f
+/**
+ * The time left, as a thin gradient ring that shrinks with a glowing dot at its end.
+ * In the last 60 seconds the whole ring turns red and glows, so red means "hurry".
+ */
+@Composable
+private fun CountdownRing(msLeft: Long, windowMs: Long, ringSize: Dp) {
+    val progress = (msLeft.toFloat() / windowMs).coerceIn(0f, 1f)
+    val sec = (msLeft / 1000).toInt().coerceAtLeast(0)
+    val warn = sec < 60
+    val pulse = warningPulse(warn)
+    val ringColor = if (warn) RingWarn else OrangeEnd
+    val glow = if (warn) 0.08f + 0.14f * pulse else 0f
+    val timeText = timeLeftText(msLeft)
+    val spoken = tr("$timeText left to finish", "முடிக்க $timeText மீதம்")
 
-    Box(modifier = Modifier.size(240.dp), contentAlignment = Alignment.Center) {
+    Box(
+        modifier = Modifier
+            .size(ringSize)
+            .semantics(mergeDescendants = true) { contentDescription = spoken },
+        contentAlignment = Alignment.Center
+    ) {
         Canvas(modifier = Modifier.fillMaxSize()) {
             val stroke = 12.dp.toPx()
             val diameter = size.minDimension - stroke * 2
@@ -423,7 +525,7 @@ private fun CountdownRing(msLeft: Long, windowMs: Long, pulse: Boolean) {
             if (glow > 0f) {
                 drawCircle(
                     brush = Brush.radialGradient(
-                        colors = listOf(OrangeEnd.copy(alpha = glow), Color.Transparent),
+                        colors = listOf(ringColor.copy(alpha = glow), Color.Transparent),
                         center = center,
                         radius = size.minDimension * 0.62f
                     )
@@ -431,7 +533,7 @@ private fun CountdownRing(msLeft: Long, windowMs: Long, pulse: Boolean) {
             }
             // Track
             drawArc(
-                color = OrangeEnd.copy(alpha = 0.10f),
+                color = ringColor.copy(alpha = 0.10f),
                 startAngle = -90f,
                 sweepAngle = 360f,
                 useCenter = false,
@@ -443,7 +545,10 @@ private fun CountdownRing(msLeft: Long, windowMs: Long, pulse: Boolean) {
                 // Progress: starts at the top and runs clockwise.
                 rotate(degrees = -90f, pivot = center) {
                     drawArc(
-                        brush = Brush.sweepGradient(listOf(OrangeStart, OrangeEnd, OrangeStart), center = center),
+                        brush = Brush.sweepGradient(
+                            if (warn) listOf(RingWarn, RingWarn, RingWarn) else listOf(OrangeStart, OrangeEnd, OrangeStart),
+                            center = center
+                        ),
                         startAngle = 0f,
                         sweepAngle = 360f * progress,
                         useCenter = false,
@@ -460,21 +565,24 @@ private fun CountdownRing(msLeft: Long, windowMs: Long, pulse: Boolean) {
                     center.y + (radius * sin(angle)).toFloat()
                 )
                 drawCircle(color = Color.White, radius = stroke * 0.85f, center = head)
-                drawCircle(color = OrangeEnd, radius = stroke * 0.45f, center = head)
+                drawCircle(color = ringColor, radius = stroke * 0.45f, center = head)
             }
         }
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(horizontal = 28.dp)) {
             Text(
                 text = timeText,
-                color = if (sec < 60) OrangeEnd else RingInk,
-                fontSize = 48.sp,
+                color = if (warn) RingWarn else RingInk,
+                fontSize = if (ringSize < 220.dp) 38.sp else 48.sp,
                 fontWeight = FontWeight.SemiBold,
-                letterSpacing = (-1).sp
+                letterSpacing = (-1).sp,
+                maxLines = 1,
+                softWrap = false
             )
             Text(
                 text = tr("left to finish", "முடிக்க மீதம்"),
                 color = RingMuted,
-                fontSize = 14.sp
+                fontSize = 14.sp,
+                textAlign = TextAlign.Center
             )
         }
     }
@@ -522,23 +630,37 @@ private fun StatusBadge(icon: ImageVector) {
     }
 }
 
-/** The main action: tall, rounded, with a soft shadow. */
+/**
+ * The main action: tall, rounded. It shrinks slightly and darkens while pressed, and grows taller
+ * (never clips) when the text wraps because of a large font or long Tamil text.
+ */
 @Composable
 private fun PrimaryRingButton(text: String, color: Color, onClick: () -> Unit, icon: ImageVector? = null) {
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val scale by animateFloatAsState(if (pressed) 0.96f else 1f, tween(90), label = "pressScale")
     Button(
         onClick = onClick,
+        interactionSource = interaction,
         shape = RoundedCornerShape(36.dp),
-        colors = ButtonDefaults.buttonColors(containerColor = color, contentColor = Color.White),
+        colors = ButtonDefaults.buttonColors(
+            containerColor = if (pressed) androidx.compose.ui.graphics.lerp(color, Color.Black, 0.14f) else color,
+            contentColor = Color.White
+        ),
         elevation = null,
         modifier = Modifier
             .fillMaxWidth()
-            .height(72.dp)
+            .heightIn(min = 72.dp)
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            }
     ) {
         if (icon != null) {
             Icon(icon, contentDescription = null, modifier = Modifier.size(22.dp))
             Spacer(modifier = Modifier.width(8.dp))
         }
-        Text(text, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+        Text(text, fontSize = 22.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
     }
 }
 
@@ -561,15 +683,29 @@ private fun SlideToStop(onStop: () -> Unit) {
     val scope = rememberCoroutineScope()
     val offset = remember { Animatable(0f) }
     var done by remember { mutableStateOf(false) }
+    var dragging by remember { mutableStateOf(false) }
+    val knobScale by animateFloatAsState(if (dragging) 1.08f else 1f, tween(100), label = "knobScale")
     val knob = 64.dp
     val pad = 6.dp
 
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxWidth()
-            .height(knob + pad * 2)
+            .heightIn(min = knob + pad * 2)
             .clip(RoundedCornerShape(50))
             .background(RingCard)
+            // Screen-reader users can't drag: a double-tap on the control stops the alarm too.
+            .semantics(mergeDescendants = true) {
+                role = Role.Button
+                contentDescription = tr("Slide to stop the alarm", "அலாரத்தை நிறுத்த ஸ்லைடு செய்க")
+                onClick(label = tr("Stop the alarm", "அலாரத்தை நிறுத்து")) {
+                    if (!done) {
+                        done = true
+                        onStop()
+                    }
+                    true
+                }
+            }
     ) {
         val density = LocalDensity.current
         val maxPx = with(density) { (maxWidth - knob - pad * 2).toPx() }.coerceAtLeast(1f)
@@ -578,9 +714,13 @@ private fun SlideToStop(onStop: () -> Unit) {
         Text(
             text = tr("slide to stop", "நிறுத்த ஸ்லைடு செய்க"),
             color = RingMuted.copy(alpha = 1f - progress),
-            fontSize = 22.sp,
+            fontSize = 20.sp,
             fontWeight = FontWeight.Medium,
-            modifier = Modifier.align(Alignment.Center).padding(start = knob / 2)
+            textAlign = TextAlign.Center,
+            // Keeps clear of the knob; wraps onto a second line for long Tamil text / big fonts.
+            modifier = Modifier
+                .align(Alignment.Center)
+                .padding(start = knob + pad * 2, end = 16.dp, top = 12.dp, bottom = 12.dp)
         )
 
         Box(
@@ -588,12 +728,18 @@ private fun SlideToStop(onStop: () -> Unit) {
                 .offset { IntOffset((offset.value + pad.toPx()).roundToInt(), 0) }
                 .align(Alignment.CenterStart)
                 .size(knob)
+                .graphicsLayer {
+                    scaleX = knobScale
+                    scaleY = knobScale
+                }
                 .clip(CircleShape)
                 .background(Brush.verticalGradient(listOf(Color(0xFF4A4A50), Color(0xFF2A2A2E))))
                 .border(1.dp, OrangeEnd.copy(alpha = 0.55f), CircleShape)
                 .pointerInput(maxPx) {
                     detectHorizontalDragGestures(
+                        onDragStart = { dragging = true },
                         onDragEnd = {
+                            dragging = false
                             if (done) return@detectHorizontalDragGestures
                             if (offset.value >= maxPx * 0.8f) {
                                 done = true
@@ -605,7 +751,10 @@ private fun SlideToStop(onStop: () -> Unit) {
                                 scope.launch { offset.animateTo(0f, tween(220)) }
                             }
                         },
-                        onDragCancel = { scope.launch { offset.animateTo(0f, tween(220)) } },
+                        onDragCancel = {
+                            dragging = false
+                            scope.launch { offset.animateTo(0f, tween(220)) }
+                        },
                         onHorizontalDrag = { change, dragAmount ->
                             change.consume()
                             if (!done) scope.launch { offset.snapTo((offset.value + dragAmount).coerceIn(0f, maxPx)) }

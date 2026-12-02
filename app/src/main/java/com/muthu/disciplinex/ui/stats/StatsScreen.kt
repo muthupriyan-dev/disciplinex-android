@@ -28,6 +28,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -37,6 +39,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -77,16 +82,26 @@ import java.time.format.TextStyle
 @Composable
 fun StatsScreen(onBack: () -> Unit, onOpenAchievements: () -> Unit) {
     val context = LocalContext.current
-    val stats = remember {
+    // Re-read the stored activity whenever the screen is shown again (e.g. after a challenge).
+    var refreshTick by remember { mutableIntStateOf(0) }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) refreshTick++
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+    val stats = remember(refreshTick) {
         StatsCalculator.compute(
             StreakStore.allDays(context),
             HistoryStore.getAll(context),
             LocalDate.now()
         )
     }
-    val currentStreak = remember { StreakStore.currentStreak(context) }
-    val bestStreak = remember { StreakStore.bestStreak(context) }
-    val achievements = remember { Achievements.evaluate(stats.totalDone, bestStreak, stats.totalReps) }
+    val currentStreak = remember(refreshTick) { StreakStore.currentStreak(context) }
+    val bestStreak = remember(refreshTick) { StreakStore.bestStreak(context) }
+    val achievements = remember(stats, bestStreak) { Achievements.evaluate(stats.totalDone, bestStreak, stats.totalReps) }
 
     val tour = rememberTourState()
     var showTour by remember { mutableStateOf(false) }

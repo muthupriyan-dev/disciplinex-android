@@ -156,12 +156,16 @@ fun DisciplineXNavGraph(startChallenge: Boolean = false, challengeRequest: Int =
             ChallengeGate(
                 onComplete = {
                     navController.navigate(Routes.HOME) {
-                        popUpTo(Routes.CHALLENGE) { inclusive = true }
+                        // Clear the whole stack so Home is the only screen left: no duplicate Home and no
+                        // stale Stats/Achievements screens underneath when pressing Back.
+                        popUpTo(navController.graph.id) { inclusive = true }
                     }
                 },
                 onClose = {
                     navController.navigate(Routes.HOME) {
-                        popUpTo(Routes.CHALLENGE) { inclusive = true }
+                        // Clear the whole stack so Home is the only screen left: no duplicate Home and no
+                        // stale Stats/Achievements screens underneath when pressing Back.
+                        popUpTo(navController.graph.id) { inclusive = true }
                     }
                 }
             )

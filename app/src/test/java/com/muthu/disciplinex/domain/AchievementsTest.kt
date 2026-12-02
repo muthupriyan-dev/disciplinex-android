@@ -50,4 +50,17 @@ class AchievementsTest {
     @Test fun everyBadgeHasADescription() {
         assertTrue(Achievements.evaluate(0, 0, 0).all { it.descEn.isNotBlank() && it.descTa.isNotBlank() })
     }
+
+    @Test fun partialProgress_hasExactFractionAndRemaining() {
+        val a = Achievements.evaluate(totalDone = 25, bestStreak = 0, totalReps = 0).first { it.id == "done50" }
+        assertEquals(0.5f, a.fraction, 0.0001f)
+        assertEquals(25, a.goal - a.progress)
+        assertFalse(a.unlocked)
+    }
+
+    @Test fun progressAboveGoal_staysUnlocked_withZeroRemaining() {
+        val a = Achievements.evaluate(totalDone = 0, bestStreak = 0, totalReps = 1500).first { it.id == "reps1000" }
+        assertTrue(a.unlocked)
+        assertEquals(0, (a.goal - a.progress).coerceAtLeast(0))
+    }
 }
